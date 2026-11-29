@@ -20,9 +20,16 @@
 		sbs: "stage/retro-sbs.html",
 		trio: "stage/retro-trio.html",
 		share: "stage/retro-share.html",
-		intro: "stage/intro.html",
+		intro: "",  // 2026-11-29: old intro art removed; Starting Soon = STARTING_SOON below
 		solo_pip: "stage/retro-solo.html"
 	};
+
+	// ===== Starting Soon on the stage page (Matt, 2026-11-29; SPEC §9.6) =====
+	// The host/guest views show EXACTLY what OBS airs in its Starting Soon scene: the same video
+	// file (byte-identical to OBS's "LSM Starting Soon" source) on loop + the 3:00 countdown.
+	// TO SWAP THE VIDEO: replace stage/starting-soon.mp4 (keep the name) or change `video` here,
+	// AND point OBS's "LSM Starting Soon" media source at the same file. Then deploy.
+	var STARTING_SOON = { video: "stage/starting-soon.mp4", videoSeconds: 36, countdownSeconds: 180 };
 
 	// ===== Lacquer frame fit (Matt, 2026-11-27; SPEC §9.4) =====
 	// OBS draws the animated LSM frame above Stage. Opening over the 120 s loop, page units:
@@ -219,7 +226,7 @@
 		for (var i = 0; i < n; i++) out.push([x0 + i * (tw + 15), 1080 - th - 80, tw, th]);
 		return out;
 	}
-	var api = { PANELS: PANELS, OVERLAYS: OVERLAYS, SHARE_COL: SHARE_COL, shareSlots: shareSlots, camBounds: camBounds, TAG_INSET: TAG_INSET, TAG_PAD: TAG_PAD, TAG_H: TAG_H, tagPos: tagPos, STAGE_BAND: STAGE_BAND, FRAME_OPENING: FRAME_OPENING, FRAME_BLEED: FRAME_BLEED, FRAME_PAD: FRAME_PAD, SAFE: SAFE, OUTER: OUTER, bleedOuter: bleedOuter, gridLayout: gridLayout, shareLayout: shareLayout, shareColumn: shareColumn, rowSplit: rowSplit, introStrip: introStrip, GFX_PANEL_W: GFX_PANEL_W, panelLayout: panelLayout, graphicLayout: graphicLayout };
+	var api = { PANELS: PANELS, OVERLAYS: OVERLAYS, SHARE_COL: SHARE_COL, shareSlots: shareSlots, camBounds: camBounds, TAG_INSET: TAG_INSET, TAG_PAD: TAG_PAD, TAG_H: TAG_H, tagPos: tagPos, STAGE_BAND: STAGE_BAND, FRAME_OPENING: FRAME_OPENING, FRAME_BLEED: FRAME_BLEED, FRAME_PAD: FRAME_PAD, SAFE: SAFE, OUTER: OUTER, bleedOuter: bleedOuter, gridLayout: gridLayout, shareLayout: shareLayout, shareColumn: shareColumn, rowSplit: rowSplit, introStrip: introStrip, STARTING_SOON: STARTING_SOON, GFX_PANEL_W: GFX_PANEL_W, panelLayout: panelLayout, graphicLayout: graphicLayout };
 	if (typeof module !== "undefined" && module.exports) module.exports = api;
 	root.fpmLayouts = api;
 })(typeof window !== "undefined" ? window : this);

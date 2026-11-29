@@ -281,3 +281,21 @@ Also 2026-11-29: stage.html no longer follows OBS scene names (obsstudio API) �
 Onstage layout. That path flashed `stage/intro.html` art into Onstage on the Starting Soon -> Onstage cut.
 The OBS Stage input additionally runs with webpage_control_level 0 and CSS hiding `.overlay` (belt and
 braces). Starting Soon in OBS = lacquer video + countdown (OBS scene), not stage.html.
+
+### 9.6 Starting Soon on the stage page = what OBS airs, 2026-11-29 (Matt)
+The old intro art (`stage/intro.html`: 马特老师 / 直播马上开始 lockup) is DELETED. The intro layout
+(host view + guest views, when Matt clicks Starting Soon) now shows exactly what OBS's Starting Soon
+scene airs: `stage/starting-soon.mp4` (byte-identical to OBS's "LSM Starting Soon" media source,
+`~/Streaming/brand/lacquer/anim/lsm-starting-soon-full-36s.mp4`, 36 s H.264 1080p30, committed directly,
+no LFS) on a muted playsinline loop, plus the 3:00 countdown styled and placed like
+`lsm-starting-soon-countdown.html` (half scale: lower middle, top 780 px, white pill, #141414 text).
+No people tiles and no own-camera preview over it (OBS's Starting Soon scene has none).
+**Swap the video:** replace `stage/starting-soon.mp4` (or change `fpmLayouts.STARTING_SOON.video`, the one
+constant) AND repoint OBS's "LSM Starting Soon" source at the same file, then deploy.
+**Sync:** OBS restarts its video + countdown when the Starting Soon scene activates. The host page
+stamps `introAt` (epoch ms) on the `fpmStage` broadcast when it sees the program switch to Starting
+Soon; stage.html starts the countdown and seeks the video from `introAt` (else from when the page
+entered intro). Expected skew: host view <0.5 s; guests = network latency + clock skew (usually <1 s).
+If the host page loads while Starting Soon is already on, its `introAt` is its load time.
+OBS's Stage source never shows the intro (webpage_control_level 0, `.overlay` CSS, no scene-name
+following), and it never downloads the video (src is set only on first intro).

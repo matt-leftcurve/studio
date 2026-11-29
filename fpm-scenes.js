@@ -128,9 +128,14 @@
 	}, 300);
 
 	// ---------- broadcast ----------
+	var introAt = 0;
 	function broadcast() {
 		if (!window.session || typeof session.sendGenericData !== "function" || !current) return;
-		var st = { scene: current, layout: layoutFor(current), cast: cast, sharer: sharing || "", music: musicId, gfx: !!(gfxOn && !sharing) };
+		// introAt: when the program went to Starting Soon (epoch ms) so every view's countdown/video
+		// line up with OBS's (its countdown + video restart when the scene activates). SPEC §9.6.
+		var lay = layoutFor(current);
+		if (lay === "intro") { if (!introAt) introAt = Date.now(); } else { introAt = 0; }
+		var st = { scene: current, layout: lay, cast: cast, sharer: sharing || "", music: musicId, gfx: !!(gfxOn && !sharing), introAt: introAt };
 		try { session.sendGenericData({ fpmStage: st }); } catch (e) {}
 		try { if (window.fpmGuestView && window.fpmGuestView.set) window.fpmGuestView.set(st); } catch (e) {}
 	}

@@ -111,13 +111,17 @@
 			var bm = document.querySelector('meta[name="fpm-build"]');
 			hostStage.src = "./stage.html?" + hk + "&b=" + encodeURIComponent(bm ? bm.content : Date.now());
 		}
-		try { hostStage.contentWindow.postMessage({ fpmStage: { layout: state.layout === "intro" ? "intro" : "onstage", sharer: state.sharer || "", gfx: !!state.gfx } }, "*"); } catch (e) {}
+		try { hostStage.contentWindow.postMessage({ fpmStage: { layout: state.layout === "intro" ? "intro" : "onstage", sharer: state.sharer || "", gfx: !!state.gfx, introAt: state.introAt || 0 } }, "*"); } catch (e) {}
 
 		var idx = myIndex();
 		var rects = myRects();
 		var own = ownStreams();
 		var intro = state.layout === "intro";
-		if (idx >= 0) {
+		if (intro) {
+			// Starting Soon: show exactly what OBS airs (video + countdown only), no own preview on top
+			if (vids.self) vids.self.style.display = "none";
+			if (backBadge) backBadge.style.display = "none";
+		} else if (idx >= 0) {
 			setVid("self", rects[idx], own.cam, false);
 			var small = intro;
 			vids.self.style.zIndex = small ? "30" : "";

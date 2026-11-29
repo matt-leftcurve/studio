@@ -25,6 +25,17 @@
 		z-index: 10; background: transparent; display: none; }
 	/* Lacquer frame (SPEC §9.5): drawn HERE so OBS, host view and guest views show the same frame.
 	   Above tiles, tile frames and tags (tags sit inside the opening); hidden on the intro layout. */
+	/* Starting Soon (SPEC §9.6): same video + 3:00 countdown as OBS's Starting Soon scene. Class
+	   "overlay" so OBS's Stage CSS keeps it hidden there (OBS airs its own Starting Soon scene). */
+	#ssintro { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 10;
+		background: #000; overflow: hidden; display: none; pointer-events: none; }
+	#ssintro video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; }
+	/* countdown: lsm-starting-soon-countdown.html at half scale (that file is 3840x2160) */
+	#sscount { position: absolute; left: 50%; top: 780px; transform: translateX(-50%); z-index: 2;
+		height: 120px; line-height: 120px; padding: 0 48px; text-align: center;
+		font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 500; font-size: 90px;
+		letter-spacing: 0.14em; color: #141414; background: rgba(255, 255, 255, 0.86); border-radius: 16px;
+		box-shadow: 0 4px 20px rgba(255, 255, 255, 0.45), 0 1px 6px rgba(0, 0, 0, 0.12); }
 	#lsmframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 14;
 		pointer-events: none; display: none; }
 </style>
@@ -161,10 +172,53 @@
 		frameEl.alt = "";
 	})();
 	function ovSrc(p) { return p + "?b=" + encodeURIComponent(BUILD); }
-	var introOv = document.createElement("iframe");
+	// Starting Soon (2026-11-29, SPEC §9.6): the old intro art (stage/intro.html) is gone. The intro
+	// layout shows the SAME video file OBS airs (fpmLayouts.STARTING_SOON.video, loop, muted) and the
+	// same 3:00 countdown. Both start from introAt (host page's timestamp of the OBS scene switch;
+	// OBS restarts its video + countdown on scene activate), else from when this page entered intro.
+	// The video src is only set on first intro so Onstage-only pages (OBS) never download it.
+	var SS = LGEO.STARTING_SOON;
+	var introOv = document.createElement("div");
+	introOv.id = "ssintro";
 	introOv.className = "overlay";
-	introOv.src = ovSrc("stage/intro.html");
+	var ssVid = document.createElement("video");
+	ssVid.muted = true; ssVid.loop = true; ssVid.autoplay = true; ssVid.preload = "auto";
+	ssVid.setAttribute("muted", ""); ssVid.setAttribute("playsinline", ""); ssVid.setAttribute("webkit-playsinline", "");
+	var ssCount = document.createElement("div");
+	ssCount.id = "sscount";
+	ssCount.textContent = Math.floor(SS.countdownSeconds / 60) + ":00";
+	introOv.appendChild(ssVid);
+	introOv.appendChild(ssCount);
 	stage.appendChild(introOv);
+	var introStart = 0, introAtHint = 0, ssTimer = null;
+	function ssTick() {
+		var left = Math.max(0, SS.countdownSeconds - Math.floor((Date.now() - introStart) / 1000));
+		var m = Math.floor(left / 60), s = left % 60;
+		ssCount.textContent = m + ":" + (s < 10 ? "0" : "") + s;
+	}
+	function ssSyncVideo() {
+		var d = ssVid.duration || SS.videoSeconds;
+		var want = ((Date.now() - introStart) / 1000) % d;
+		if (Math.abs(ssVid.currentTime - want) > 0.4) { try { ssVid.currentTime = want; } catch (e) {} }
+	}
+	function introOn(on) {
+		if (!on) {
+			if (ssTimer) { clearInterval(ssTimer); ssTimer = null; }
+			try { ssVid.pause(); } catch (e) {}
+			introStart = 0;
+			return;
+		}
+		var at = introAtHint && introAtHint <= Date.now() + 5000 ? introAtHint : 0;
+		if (!introStart || (at && at !== introStart)) introStart = at || Date.now();
+		if (!ssVid.getAttribute("src")) {
+			ssVid.src = ovSrc(SS.video);
+			ssVid.addEventListener("loadedmetadata", ssSyncVideo);
+		}
+		ssSyncVideo();
+		try { var pr = ssVid.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+		ssTick();
+		if (!ssTimer) ssTimer = setInterval(ssTick, 200);
+	}
 	stage.appendChild(frameEl);
 
 	var current = "";   // "onstage" | "intro"
@@ -202,7 +256,7 @@
 		}
 		var soloFull = !intro && !sharer && !gfx && n === 1; // full-canvas solo: no tile frame/tag, camera bleeds under the frame
 		people.forEach(function (p, i) {
-			place(panels[i], rects[i], true);
+			place(panels[i], rects[i], !intro); // intro: nobody on screen, same as OBS Starting Soon
 			panels[i].style.zIndex = intro ? "20" : "";
 			panels[i].style.borderRadius = intro ? "10px" : "";
 			place(frames[i], rects[i], !intro && !(soloFull && i === 0));
@@ -224,6 +278,7 @@
 			sharePanel.style.display = "none";
 		}
 		introOv.style.display = intro ? "block" : "none";
+		introOn(intro);
 		frameEl.style.display = intro ? "none" : "block";
 		document.title = "longshortmatt stage · " + (intro ? "intro" : sharer ? "share" : gfx ? "graphic" : "grid") + " · " + n;
 	}
@@ -257,6 +312,7 @@
 		if (!d || !d.fpmStage) return;
 		if ("sharer" in d.fpmStage) sharerHint = d.fpmStage.sharer || "";
 		if ("gfx" in d.fpmStage) gfxHint = !!d.fpmStage.gfx;
+		if ("introAt" in d.fpmStage) introAtHint = +d.fpmStage.introAt || 0;
 		if (d.fpmStage.layout) setLayout(d.fpmStage.layout === "intro" ? "intro" : "onstage");
 		apply();
 	});
