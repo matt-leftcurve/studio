@@ -322,3 +322,10 @@ Starting Soon (same source, same transform: 4K x2480 y1230 x1.5, clear of the co
 (localStorage `fpmChatHostShow`) turns bubbles on there too. Guests can opt out with `&nochat`.
 **Limits:** relay only runs while the host page is open with the feed stored; messages arrive at
 guests ~0.2-1 s after LSM Chat; guests who join mid-show see only new messages (no history).
+
+### 9.8 60 s wander loop (thinner X, horizontal travel), 2026-11-29 (Matt)
+Matt approved swapping the 120 s lacquer frame wander for a 60 s loop (thinner corrected X mark,
+horizontal travel in every move, eased speeds). `stage/lsm-frame.webm` is the new 60 s VP9-alpha
+loop (same 1920x1080, 30 fps, alpha); `stage/lsm-frame.png` is the matching still (Safari / WebKit).
+Phase-lock still uses the file's own duration, so the shorter loop needed no playback-code change.
+Position and size are unchanged (`#lsmframe` 1920x1080 at 0,0). Starting Soon video untouched.

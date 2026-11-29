@@ -143,7 +143,7 @@
 	// 2026-11-29 (SPEC §9.5, I9): the lacquer frame is drawn HERE, not as an OBS-only media source,
 	// so OBS, the host view and guest views all show the same frame from ONE file (stage/lsm-frame.*).
 	// Chromium/Firefox (OBS CEF, Chrome host tab) play the VP9-alpha WebM; WebKit (Safari, any iOS
-	// browser) can't do VP9 alpha, so it gets a still PNG of the same frame. The 120 s loop is
+	// browser) can't do VP9 alpha, so it gets a still PNG of the same frame. The 60 s loop is
 	// phase-locked to wall-clock time so every view shows the same moment of the wander.
 	var frameEl;
 	(function () {
