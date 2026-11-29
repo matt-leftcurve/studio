@@ -94,8 +94,8 @@ live video.
 ## 5. Accepted divergences (the ONLY permitted ones)
 
 - OBS-native layers absent from host view: Chat Overlay, Captions, Platform Badges, TeachPanel,
-  window captures (TradingView/Browser scenes). Candidate work: mirror chat + captions into the
-  host view.
+  window captures (TradingView/Browser scenes). Candidate work: mirror captions into the host view.
+  Chat: guests see it as page-only bubbles (§9.7); Matt sees it in LSM Chat (host view opt-in).
 - Host view shows Matt/self with zero delay (by design); program runs ~350 ms behind.
 - Program color/crop of Matt's camera is OBS-native and not reproduced exactly in the host view.
 - Intro music is audience-audio in OBS only; room members get it via their pages.
@@ -299,3 +299,26 @@ entered intro). Expected skew: host view <0.5 s; guests = network latency + cloc
 If the host page loads while Starting Soon is already on, its `introAt` is its load time.
 OBS's Stage source never shows the intro (webpage_control_level 0, `.overlay` CSS, no scene-name
 following), and it never downloads the video (src is set only on first intro).
+
+### 9.7 Live chat for guests (and Starting Soon), 2026-11-29 (Matt)
+Guests see the live YouTube/X chat on their page, styled like Matt's LSM Chat (macOS app,
+`~/Streaming/chat-float/` on the mini): see-through dark bubbles, platform icon, gold name, white text,
+bottom-right, newest at the bottom, each fades after 5 s, max 8. Shown in BOTH layouts (Onstage and
+Starting Soon); bubbles stay in the right ~38% of the window so they never cover the lower-middle countdown.
+**Path (one source):** Social Stream Ninja extension (Chrome, mini) -> SSN websocket relay
+(`wss://io.socialstream.ninja/extension`, the same feed the SSN dock / LSM Chat read with `&server2`)
+-> **host page** (`fpm-chat.js`, listen-only: `{join, out:3, in:4}`) -> each message reduced to plain
+text (inert DOMParser; emote images -> alt text; name <= 60, text <= 300 chars) -> VDO.Ninja data
+channel `sendGenericData({fpmChat:{t,n,m,i}})` -> guest pages render with `textContent` only (type
+must match `[a-z0-9_-]`, icon = `socialstream.ninja/sources/images/<type>.png`). Guests never get the
+SSN session; chat HTML never reaches any DOM.
+**PRIVATE:** the SSN session ID is NEVER in the repo. The host browser stores it in localStorage
+`fpmChatFeed` (set once by opening the host URL with `#ssnchat=<session>`; the hash is stored and wiped
+from the address bar; `#ssnchat=off` clears it). No stored ID = relay off, nothing else changes.
+**Not on air via this path:** the OBS Stage source loads stage.html, which does not include
+`fpm-chat.js`; on air, chat comes only from OBS's "Chat Overlay" source, which is in Onstage AND
+Starting Soon (same source, same transform: 4K x2480 y1230 x1.5, clear of the countdown pill).
+**Host view:** off by default (LSM Chat covers Matt); `&hostchat` or `fpmChat.hostShow(true)`
+(localStorage `fpmChatHostShow`) turns bubbles on there too. Guests can opt out with `&nochat`.
+**Limits:** relay only runs while the host page is open with the feed stored; messages arrive at
+guests ~0.2-1 s after LSM Chat; guests who join mid-show see only new messages (no history).
