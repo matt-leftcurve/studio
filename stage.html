@@ -248,10 +248,10 @@
 		if (sharerHint !== sharer) { sharer = sharerHint; apply(); }
 	}, 300);
 
-	if (window.obsstudio) {
-		try { window.obsstudio.getCurrentScene(function (scene) { setLayout(layoutForScene(scene && scene.name)); }); } catch (e) {}
-		window.addEventListener("obsSceneChanged", function (ev) { setLayout(layoutForScene(ev.detail && ev.detail.name)); });
-	}
+	// 2026-11-29: OBS no longer drives the layout from its scene name. The OBS Stage source lives only
+	// in Onstage (Starting Soon is its own OBS scene: lacquer video + countdown), and following OBS
+	// scene changes flashed stage/intro.html art into Onstage on the Starting Soon -> Onstage cut.
+	// In OBS this page is always "onstage"; people's pages still get intro via fpmStage.layout.
 	window.addEventListener("message", function (ev) {
 		var d = ev.data;
 		if (!d || !d.fpmStage) return;

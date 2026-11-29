@@ -277,3 +277,7 @@ card, exactly as before. Rule going forward: **anything visual that should appea
 page goes in the repo (stage.html / stage/*), never as a new OBS source.** Only the §5 list may be
 OBS-only.
 
+Also 2026-11-29: stage.html no longer follows OBS scene names (obsstudio API) — in OBS it is always the
+Onstage layout. That path flashed `stage/intro.html` art into Onstage on the Starting Soon -> Onstage cut.
+The OBS Stage input additionally runs with webpage_control_level 0 and CSS hiding `.overlay` (belt and
+braces). Starting Soon in OBS = lacquer video + countdown (OBS scene), not stage.html.
