@@ -23,6 +23,10 @@
 		text-shadow: 0 0 8px rgba(127,212,193,0.4); white-space: nowrap; max-width: 300px; overflow: hidden; }
 	.overlay { position: absolute; inset: 0; width: 1920px; height: 1080px; border: 0; pointer-events: none;
 		z-index: 10; background: transparent; display: none; }
+	/* Lacquer frame (SPEC §9.5): drawn HERE so OBS, host view and guest views show the same frame.
+	   Above tiles, tile frames and tags (tags sit inside the opening); hidden on the intro layout. */
+	#lsmframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 14;
+		pointer-events: none; display: none; }
 </style>
 </head>
 <body>
@@ -34,7 +38,7 @@
 // [[id,name],...]>; layout = fpmLayouts.gridLayout / shareLayout over people = 1 + cast.length.
 // Share is a STATE (sharer id via postMessage from people's pages, or detected from the share
 // streams in OBS), not a scene. Tile frames + name tags are drawn HERE for any cast size; there is
-// no band art any more (2026-11-27) — the lacquer frame is an OBS source above Stage. Legacy g1/g2/h/n URLs still
+// no band art any more (2026-11-27) — the lacquer frame is drawn by this page (2026-11-29, §9.5). Legacy g1/g2/h/n URLs still
 // render (mapped to a cast) during migration. Cast changes arrive as a new URL (the host page
 // rewrites the OBS input URL / people's pages reload the iframe) — reconnect-on-change, by design.
 (function () {
@@ -123,13 +127,45 @@
 	});
 
 	// overlays: intro art for the intro layout only. 2026-11-27: the Onstage band art (retro-solo:
-	// top/bottom bands, 马特老师 lockup, ticker, social handles) is gone; the lacquer frame is an OBS
-	// source above Stage; tiles bleed under the frame border (fpmLayouts.OUTER, SPEC §9.4).
+	// top/bottom bands, 马特老师 lockup, ticker, social handles) is gone; tiles bleed under the
+	// lacquer frame border (fpmLayouts.OUTER, SPEC §9.4).
+	// 2026-11-29 (SPEC §9.5, I9): the lacquer frame is drawn HERE, not as an OBS-only media source,
+	// so OBS, the host view and guest views all show the same frame from ONE file (stage/lsm-frame.*).
+	// Chromium/Firefox (OBS CEF, Chrome host tab) play the VP9-alpha WebM; WebKit (Safari, any iOS
+	// browser) can't do VP9 alpha, so it gets a still PNG of the same frame. The 120 s loop is
+	// phase-locked to wall-clock time so every view shows the same moment of the wander.
+	var frameEl;
+	(function () {
+		var ua = navigator.userAgent || "";
+		var webkitOnly = /iPhone|iPad|iPod/.test(ua) || (/Safari\//.test(ua) && !/Chrome|Chromium|Edg\//.test(ua));
+		if (webkitOnly) {
+			frameEl = document.createElement("img");
+			frameEl.src = ovSrc("stage/lsm-frame.png");
+		} else {
+			frameEl = document.createElement("video");
+			frameEl.muted = true; frameEl.loop = true; frameEl.autoplay = true;
+			frameEl.setAttribute("muted", ""); frameEl.setAttribute("playsinline", "");
+			frameEl.src = ovSrc("stage/lsm-frame.webm");
+			var lock = function () {
+				var d = frameEl.duration;
+				if (!d || !isFinite(d)) return;
+				var want = (Date.now() / 1000) % d;
+				var diff = Math.abs(frameEl.currentTime - want);
+				if (diff > 0.5 && diff < d - 0.5) frameEl.currentTime = want;
+			};
+			frameEl.addEventListener("loadedmetadata", lock);
+			setInterval(lock, 30000);
+			try { var pr = frameEl.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+		}
+		frameEl.id = "lsmframe";
+		frameEl.alt = "";
+	})();
 	function ovSrc(p) { return p + "?b=" + encodeURIComponent(BUILD); }
 	var introOv = document.createElement("iframe");
 	introOv.className = "overlay";
 	introOv.src = ovSrc("stage/intro.html");
 	stage.appendChild(introOv);
+	stage.appendChild(frameEl);
 
 	var current = "";   // "onstage" | "intro"
 	// Sharer is AUTHORITATIVE STATE, never inferred from pixels (2026-11-06 audit: a stopped VDO ':s'
@@ -188,6 +224,7 @@
 			sharePanel.style.display = "none";
 		}
 		introOv.style.display = intro ? "block" : "none";
+		frameEl.style.display = intro ? "none" : "block";
 		document.title = "longshortmatt stage · " + (intro ? "intro" : sharer ? "share" : gfx ? "graphic" : "grid") + " · " + n;
 	}
 

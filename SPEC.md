@@ -261,3 +261,19 @@ follows. Name tags use `tagPos()`: bottom-left of the tile, clamped into the vis
 bled tile does not hide its tag. Intro strip (Starting Soon, no frame) unchanged. Tests assert
 solo is full canvas, outer edges reach OUTER, the opening's inner edge (including rounded
 corners) is covered, and tags stay in the opening.
+
+### 9.5 One source of truth restored: the lacquer frame moves into stage.html, 2026-11-29 (Matt)
+Matt's rule (restated 2026-11-29): **what's displayed on the stage page and in OBS is always the same,
+from one definition.** §9.4 put the lacquer frame in OBS only ("LSM Frame (wander 120s)" media source),
+so the host view and guest views (which embed stage.html) never showed it: an I9 violation that was
+not on the §5 list. Fix: `stage/lsm-frame.webm` (the same 120 s VP9-alpha loop, byte-identical) is now
+drawn by stage.html as the top layer of the Onstage layouts (z 14, above tiles/tile frames/tags;
+hidden on the intro layout). OBS gets it through the Stage browser source like everything else; the
+OBS-only media source is removed from Onstage. WebKit (Safari, iOS) can't play VP9 alpha, so it gets
+`stage/lsm-frame.png` (frame 0 of the same file, still). The loop is phase-locked to wall-clock time
+so OBS and the host view show the same moment. In OBS the "Live Graphics" card source now sits BELOW
+Stage (stage.html is transparent over the graphic panel) so the frame border stays on top of the
+card, exactly as before. Rule going forward: **anything visual that should appear on air AND on the
+page goes in the repo (stage.html / stage/*), never as a new OBS source.** Only the §5 list may be
+OBS-only.
+
