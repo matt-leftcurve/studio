@@ -158,6 +158,10 @@
 	}
 
 	// ---------- native camera transform (Matt = slot 0) ----------
+	// Canvas scale: fpm-layouts geometry is 1920x1080 page units; the mini's OBS canvas is 4K (x2),
+	// the travel MBP canvas is 1080p (x1). Learned from GetVideoSettings at connect (2026-12-07,
+	// hardcoded x2 zoomed the travel camera 2x). Default 2 = legacy mini behavior until learned.
+	var camScale = 2;
 	function camApply() {
 		if (!ws || ws.readyState !== 1 || !camItemId || !window.fpmLayouts) return;
 		var n = 1 + cast.length;
@@ -167,8 +171,8 @@
 		if (key === camLastKey) return;
 		camLastKey = key;
 		send("SetSceneItemTransform", { sceneName: ONSTAGE_SCENE, sceneItemId: camItemId, sceneItemTransform: {
-			positionX: r[0] * 2, positionY: r[1] * 2, boundsType: "OBS_BOUNDS_SCALE_OUTER", boundsAlignment: 0,
-			boundsWidth: r[2] * 2, boundsHeight: r[3] * 2, cropToBounds: true } });
+			positionX: r[0] * camScale, positionY: r[1] * camScale, boundsType: "OBS_BOUNDS_SCALE_OUTER", boundsAlignment: 0,
+			boundsWidth: r[2] * camScale, boundsHeight: r[3] * camScale, cropToBounds: true } });
 	}
 	setInterval(camApply, 2000);
 
@@ -450,6 +454,7 @@
 				status.textContent = "";
 				status.style.display = "none";
 				send("GetSceneList");
+				send("GetVideoSettings");
 				send("GetInputSettings", { inputName: STAGE_INPUT });
 				send("GetInputSettings", { inputName: MUSIC_INPUT });
 				send("GetSceneItemList", { sceneName: ONSTAGE_SCENE });
@@ -493,6 +498,10 @@
 						}
 					} catch (e) {}
 					broadcast();
+				}
+				if (d.d.requestType === "GetVideoSettings" && r.baseWidth) {
+					var ns = r.baseWidth / 1920;
+					if (ns > 0 && ns !== camScale) { camScale = ns; camLastKey = ""; camApply(); }
 				}
 				if (d.d.requestType === "GetSceneItemList" && r.sceneItems) {
 					var camIt = r.sceneItems.filter(function (it) { return it.sourceName === CAM_SOURCE; })[0];
